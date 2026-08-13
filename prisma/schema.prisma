@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  email       String   @unique
+  password    String
+  displayName String?
+  role        String   @default("USER")
+  createdAt   DateTime @default(now())
+
+  providers   Provider[]
+  appointments Appointment[]
+  messages    Message[]  @relation("sentMessages")
+  notifications Notification[] @relation("recipientNotifs")
+}
+
+model Provider {
+  id Int @id @default(autoincrement())
+  user User @relation(fields: [userId], references: [id])
+  userId Int
+  name String
+  occupation String
+  specialties String?
+  bio String?
+  location String?
+  priceCents Int?
+  rating Float? @default(5.0)
+  createdAt DateTime @default(now())
+
+  availabilities Availability[]
+  appointments Appointment[]
+}
+
+model Availability {
+  id Int @id @default(autoincrement())
+  provider Provider @relation(fields: [providerId], references: [id])
+  providerId Int
+  dayOfWeek Int // 0=Sun..6=Sat
+  startMinutes Int
+  endMinutes Int
+}
+
+model Appointment {
+  id Int @id @default(autoincrement())
+  user User @relation(fields: [userId], references: [id])
+  userId Int
+  provider Provider @relation(fields: [providerId], references: [id])
+  providerId Int
+  service String
+  start DateTime
+  end DateTime
+  status String @default("PENDING")
+  memo String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages Message[]
+}
+
+model Message {
+  id Int @id @default(autoincrement())
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  appointmentId Int?
+  senderId Int
+  sender User @relation("sentMessages", fields: [senderId], references: [id])
+  body String
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id Int @id @default(autoincrement())
+  recipientId Int
+  recipient User @relation("recipientNotifs", fields: [recipientId], references: [id])
+  type String
+  payload Json?
+  readAt DateTime?
+  createdAt DateTime @default(now())
+}
